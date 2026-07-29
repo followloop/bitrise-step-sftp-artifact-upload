@@ -34,6 +34,7 @@ Store credentials (`$SFTP_USERNAME`, `$SFTP_SSH_KEY` or `$SFTP_PASSWORD`) as [Se
 | `port` | Server port | ✓ | `22` |
 | `username` | Username | ✓ | – |
 | `ssh_private_key` | SSH private key (content or file path). Recommended auth method. | one of key/password | – |
+| `ssh_certificate` | SSH user certificate (`*-cert.pub`, content or file path) for servers using certificate authentication. Requires `ssh_private_key`. | – | – |
 | `password` | Password (used only if no key is given). Requires `sshpass`, installed automatically. | one of key/password | – |
 | `artifact_path` | File(s)/directory(ies) to upload. Newline-separated, globs supported. | ✓ | `$BITRISE_DEPLOY_DIR` |
 | `remote_path` | Remote directory to upload into (created if missing) | ✓ | – |

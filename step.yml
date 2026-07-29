@@ -80,6 +80,19 @@ inputs:
         the SSH key is used.
       is_sensitive: true
 
+  - ssh_certificate:
+    opts:
+      title: SSH certificate
+      summary: SSH user certificate used together with the private key.
+      description: |-
+        SSH user certificate (`*-cert.pub`) used together with `ssh_private_key`,
+        for servers that use SSH certificate authentication (a CA-signed
+        certificate instead of plain public keys in `authorized_keys`).
+
+        Provide either the certificate content or a path to a certificate
+        file on the build machine. Requires `ssh_private_key` to be set.
+      is_sensitive: true
+
   - password:
     opts:
       title: Password

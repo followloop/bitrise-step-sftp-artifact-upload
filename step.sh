@@ -51,6 +51,7 @@ echo "* hostname: ${hostname}"
 echo "* port: ${port}"
 echo "* username: ***"
 echo "* ssh_private_key: $([ -n "${ssh_private_key}" ] && echo "***" || echo "(not provided)")"
+echo "* ssh_certificate: $([ -n "${ssh_certificate}" ] && echo "***" || echo "(not provided)")"
 echo "* password: $([ -n "${password}" ] && echo "***" || echo "(not provided)")"
 echo "* artifact_path: ${artifact_path}"
 echo "* remote_path: ${remote_path}"
@@ -68,11 +69,18 @@ if [ -z "${ssh_private_key}" ] && [ -z "${password}" ]; then
 	echo_fail "No authentication method provided: set either ssh_private_key (recommended) or password."
 fi
 
+if [ -n "${ssh_certificate}" ] && [ -z "${ssh_private_key}" ]; then
+	echo_fail "ssh_certificate requires ssh_private_key to be set as well."
+fi
+
 # ------------------------------------------------------------------------------
 # Collect artifacts (newline-separated, glob patterns supported)
 
 artifacts=()
-shopt -s nullglob globstar
+shopt -s nullglob
+# globstar (**) requires bash 4+; on older shells (macOS default bash 3.2)
+# ** degrades to * matching
+shopt -s globstar 2>/dev/null || true
 while IFS= read -r raw_path; do
 	# trim surrounding whitespace
 	trimmed="$(echo "${raw_path}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
@@ -90,7 +98,8 @@ while IFS= read -r raw_path; do
 		echo_fail "Artifact path does not exist or matched no files: ${trimmed}"
 	fi
 done <<< "${artifact_path}"
-shopt -u nullglob globstar
+shopt -u nullglob
+shopt -u globstar 2>/dev/null || true
 
 if [ ${#artifacts[@]} -eq 0 ]; then
 	echo_fail "No artifacts found to upload."
@@ -107,6 +116,7 @@ echo
 
 tmp_dir="$(mktemp -d)"
 key_file=""
+cert_file=""
 
 function cleanup {
 	rm -rf "${tmp_dir}"
@@ -120,6 +130,16 @@ if [ -n "${ssh_private_key}" ]; then
 		key_file="${tmp_dir}/ssh_key"
 		printf '%s\n' "${ssh_private_key}" > "${key_file}"
 		chmod 600 "${key_file}"
+	fi
+
+	if [ -n "${ssh_certificate}" ]; then
+		if [ -f "${ssh_certificate}" ]; then
+			cert_file="${ssh_certificate}"
+		else
+			cert_file="${tmp_dir}/ssh_key-cert.pub"
+			printf '%s\n' "${ssh_certificate}" > "${cert_file}"
+			chmod 644 "${cert_file}"
+		fi
 	fi
 else
 	# Password auth requires sshpass
@@ -149,7 +169,10 @@ else
 fi
 
 if [ -n "${key_file}" ]; then
-	sftp_opts+=(-o BatchMode=yes -o PasswordAuthentication=no -i "${key_file}")
+	sftp_opts+=(-o BatchMode=yes -o PasswordAuthentication=no -o IdentitiesOnly=yes -i "${key_file}")
+	if [ -n "${cert_file}" ]; then
+		sftp_opts+=(-o CertificateFile="${cert_file}")
+	fi
 else
 	sftp_opts+=(-o PubkeyAuthentication=no -o PreferredAuthentications=password)
 fi

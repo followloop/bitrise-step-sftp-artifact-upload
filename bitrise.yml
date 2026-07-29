@@ -36,6 +36,7 @@ workflows:
             - port: $SFTP_PORT
             - username: $SFTP_USERNAME
             - ssh_private_key: $SFTP_SSH_KEY
+            - ssh_certificate: $SFTP_SSH_CERT
             - password: $SFTP_PASSWORD
             - artifact_path: ./_tmp/test-artifact.txt
             - remote_path: $SFTP_REMOTE_PATH
