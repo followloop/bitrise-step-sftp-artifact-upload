@@ -1,0 +1,85 @@
+format_version: "11"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+
+app:
+  envs:
+    # Define these in .bitrise.secrets.yml (gitignored) for local testing:
+    # - SFTP_HOSTNAME: sftp.example.com
+    # - SFTP_PORT: "22"
+    # - SFTP_USERNAME: user
+    # - SFTP_SSH_KEY: |-
+    #     -----BEGIN OPENSSH PRIVATE KEY-----
+    #     ...
+    # - SFTP_PASSWORD: secret
+    # - SFTP_REMOTE_PATH: /uploads/test
+    - BITRISE_STEP_ID: sftp-artifact-upload
+    - BITRISE_STEP_VERSION: "1.0.0"
+    - BITRISE_STEP_GIT_CLONE_URL: https://github.com/followloop/bitrise-step-sftp-artifact-upload.git
+    - MY_STEPLIB_REPO_FORK_GIT_URL: https://github.com/followloop/bitrise-steplib.git
+
+workflows:
+  test:
+    steps:
+      - script:
+          title: Create test artifact
+          inputs:
+            - content: |-
+                #!/bin/bash
+                set -ex
+                mkdir -p ./_tmp
+                echo "test artifact content $(date)" > ./_tmp/test-artifact.txt
+      - path::./:
+          title: Test SFTP upload
+          run_if: "true"
+          inputs:
+            - hostname: $SFTP_HOSTNAME
+            - port: $SFTP_PORT
+            - username: $SFTP_USERNAME
+            - ssh_private_key: $SFTP_SSH_KEY
+            - password: $SFTP_PASSWORD
+            - artifact_path: ./_tmp/test-artifact.txt
+            - remote_path: $SFTP_REMOTE_PATH
+            - debug_mode: "yes"
+      - script:
+          title: Check output
+          inputs:
+            - content: |-
+                #!/bin/bash
+                set -ex
+                echo "SFTP_UPLOAD_REMOTE_PATH: $SFTP_UPLOAD_REMOTE_PATH"
+                if [ -z "$SFTP_UPLOAD_REMOTE_PATH" ]; then
+                  echo "Output SFTP_UPLOAD_REMOTE_PATH was not exported!"
+                  exit 1
+                fi
+
+  audit-this-step:
+    steps:
+      - script:
+          inputs:
+            - content: |-
+                #!/bin/bash
+                set -ex
+                stepman audit --step-yml ./step.yml
+
+  # Publish flow (see README):
+  #   bitrise run share-this-step
+  share-this-step:
+    envs:
+      - MY_STEPLIB_REPO_FORK_GIT_URL: $MY_STEPLIB_REPO_FORK_GIT_URL
+      - STEP_ID_IN_STEPLIB: $BITRISE_STEP_ID
+      - STEP_GIT_VERION_TAG_TO_SHARE: $BITRISE_STEP_VERSION
+      - STEP_GIT_CLONE_URL: $BITRISE_STEP_GIT_CLONE_URL
+    description: |-
+      If this is the first time you try to share a Step you should
+      first delete your local steplib clone: rm -rf ~/.bitrise/toolkits
+    before_run:
+      - audit-this-step
+    steps:
+      - script:
+          inputs:
+            - content: |-
+                #!/bin/bash
+                set -ex
+                bitrise share start -c "${MY_STEPLIB_REPO_FORK_GIT_URL}"
+                bitrise share create --stepid "${STEP_ID_IN_STEPLIB}" --tag "${STEP_GIT_VERION_TAG_TO_SHARE}" --git "${STEP_GIT_CLONE_URL}"
+                bitrise share finish
