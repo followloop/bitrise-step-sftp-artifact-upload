@@ -69,33 +69,6 @@ Store credentials (`$SFTP_USERNAME`, `$SFTP_SSH_KEY` or `$SFTP_PASSWORD`) as [Se
    bitrise run test
    ```
 
-## Publishing to the public Step Library
-
-1. Create a **public GitHub repo** named `bitrise-step-sftp-artifact-upload` and push this code.
-2. Replace every `YOUR_GITHUB_USERNAME` placeholder in `step.yml` and `bitrise.yml` with your GitHub username.
-3. Audit the step:
-
-   ```bash
-   bitrise run audit-this-step
-   ```
-
-4. Tag a release (the tag must be a semantic version matching `BITRISE_STEP_VERSION` in `bitrise.yml`):
-
-   ```bash
-   git tag 1.0.0 && git push origin 1.0.0
-   ```
-
-5. Fork [bitrise-io/bitrise-steplib](https://github.com/bitrise-io/bitrise-steplib) and set `MY_STEPLIB_REPO_FORK_GIT_URL` in `bitrise.yml` to your fork.
-6. Share the step:
-
-   ```bash
-   bitrise run share-this-step
-   ```
-
-   This creates a branch in your steplib fork — open a Pull Request from it to `bitrise-io/bitrise-steplib`. Once merged, the step is publicly available in the Bitrise Workflow Editor.
-
-For new versions: bump `BITRISE_STEP_VERSION`, push a new git tag, and run `share-this-step` again.
-
 ## License
 
 [MIT](LICENSE)
