@@ -178,24 +178,48 @@ else
 fi
 
 # ------------------------------------------------------------------------------
+# Check whether the remote directory already exists
+
+function run_sftp {
+	if [ -n "${key_file}" ]; then
+		sftp "${sftp_opts[@]}" -b "$1" "${username}@${hostname}"
+	else
+		SSHPASS="${password}" sshpass -e sftp "${sftp_opts[@]}" -oBatchMode=no -b "$1" "${username}@${hostname}"
+	fi
+}
+
+remote_dir_exists=false
+probe_batch="${tmp_dir}/sftp_probe"
+printf 'cd "%s"\nbye\n' "${remote_path}" > "${probe_batch}"
+if run_sftp "${probe_batch}" >/dev/null 2>&1; then
+	remote_dir_exists=true
+	echo_info "Remote directory ${remote_path} already exists, skipping creation."
+else
+	echo_info "Remote directory ${remote_path} does not exist, it will be created."
+fi
+
+# ------------------------------------------------------------------------------
 # Build sftp batch file
 
 batch_file="${tmp_dir}/sftp_batch"
 
-# Create the remote directory tree (mkdir has no -p in sftp, so create each
-# level; the leading '-' tells sftp to ignore "already exists" errors).
 {
-	IFS='/' read -ra parts <<< "${remote_path}"
-	current=""
-	for part in "${parts[@]}"; do
-		[ -z "${part}" ] && continue
-		if [ -z "${current}" ] && [ "${remote_path:0:1}" != "/" ]; then
-			current="${part}"
-		else
-			current="${current}/${part}"
-		fi
-		echo "-mkdir \"${current}\""
-	done
+	if [ "${remote_dir_exists}" = false ]; then
+		# Create the remote directory tree (mkdir has no -p in sftp, so create
+		# each level; the leading '-' tells sftp to ignore "already exists"
+		# errors on parent levels).
+		IFS='/' read -ra parts <<< "${remote_path}"
+		current=""
+		for part in "${parts[@]}"; do
+			[ -z "${part}" ] && continue
+			if [ -z "${current}" ] && [ "${remote_path:0:1}" != "/" ]; then
+				current="${part}"
+			else
+				current="${current}/${part}"
+			fi
+			echo "-mkdir \"${current}\""
+		done
+	fi
 
 	for f in "${artifacts[@]}"; do
 		if [ -d "${f}" ]; then
@@ -219,13 +243,7 @@ fi
 
 echo_info "Uploading to sftp://${hostname}:${port}${remote_path} ..."
 
-if [ -n "${key_file}" ]; then
-	sftp "${sftp_opts[@]}" -b "${batch_file}" "${username}@${hostname}"
-else
-	export SSHPASS="${password}"
-	sshpass -e sftp "${sftp_opts[@]}" -oBatchMode=no -b "${batch_file}" "${username}@${hostname}"
-	unset SSHPASS
-fi
+run_sftp "${batch_file}"
 
 # ------------------------------------------------------------------------------
 # Export output
