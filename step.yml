@@ -83,14 +83,15 @@ inputs:
   - ssh_certificate:
     opts:
       title: SSH certificate
-      summary: SSH user certificate used together with the private key.
+      summary: Optional SSH user certificate used together with the private key.
       description: |-
-        SSH user certificate (`*-cert.pub`) used together with `ssh_private_key`,
-        for servers that use SSH certificate authentication (a CA-signed
-        certificate instead of plain public keys in `authorized_keys`).
+        Optional SSH user certificate (`*-cert.pub`), only needed for servers
+        that use SSH certificate authentication (a CA-signed certificate
+        instead of plain public keys in `authorized_keys`). Leave empty for
+        regular public key authentication with `ssh_private_key` alone.
 
         Provide either the certificate content or a path to a certificate
-        file on the build machine. Requires `ssh_private_key` to be set.
+        file on the build machine. Only used together with `ssh_private_key`.
       is_sensitive: true
 
   - password:
